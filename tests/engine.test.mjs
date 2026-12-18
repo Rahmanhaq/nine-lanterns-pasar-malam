@@ -11,7 +11,7 @@ assert.equal(CARD_POOL.length, 48, '48 unique cards');
 assert.equal(new Set(CARD_POOL.map((c) => c.id)).size, 48);
 assert.equal(new Set(CARD_POOL.map((c) => c.suit)).size, 4, '4 suits');
 assert.equal(Object.keys(EFFECTS).length, 12, '12 effect kinds');
-assert.equal(MODES.length, 5); assert.equal(RIVALS.length, 5); assert.equal(BADGES.length, 20);
+assert.equal(MODES.length, 6); assert.equal(RIVALS.length, 8); assert.equal(BADGES.length, 24);
 
 // Combos: pair, trio, cost run, rainbow, echo doubling.
 const c = (suit, cost, power = 2) => ({ suit, cost, power, name: 'x', effect: 'draw' });
@@ -152,5 +152,46 @@ console.log(`playthroughs: ${duels} duels, ${wins} wins, ${losses} losses`);
   }
   console.log(`daily challenge: 30 seeded duels, ${dailyWins} clears, ${dailyLosses} misses`);
   assert.ok(dailyWins > 0, 'daily target reachable by greedy play');
+}
+// v4: Lantern Cup bracket — full cups played duel by duel, champion and
+// eliminated paths both reachable, stage badges from real wins.
+{
+  const { STAGES, createBracket, currentOpponent, recordResult } =
+    await import('../game/js/tournament.js');
+  assert.equal(STAGES.length, 4, 'play-in, quarter, semi, final');
+  let cups = 0, titles = 0, exits = 0, cupDuels = 0;
+  for (let seed = 1; seed <= 24; seed++) {
+    const b = createBracket(seed * 17);
+    const field = new Set([b.playin.b, ...b.quarters.flatMap((m) => [m.a, m.b])].filter(Boolean));
+    assert.equal(field.size, 8, 'all 8 rivals in the bracket');
+    let guard = 0;
+    while (b.alive && guard++ < 6) {
+      const stage = b.stage;
+      const s = createGame({ modeId: 'tournament', rivalId: currentOpponent(b),
+        seed: seed * 101 + stage, tournamentStage: stage });
+      assert.equal(s.rivalLife, 18 + stage * 2, 'later rounds, tougher rival');
+      let g2 = 0;
+      while (s.phase !== 'over' && g2++ < 60) {
+        if (seed % 3 !== 0) greedyTurn(s); // every third cup the player idles out
+        endPlayerTurn(s);
+      }
+      assert.equal(s.phase, 'over', `cup duel stage ${stage} finished`);
+      cupDuels++;
+      const won = s.result.winner === 'player';
+      if (won) {
+        assert.ok(s.badges.includes('cup-run'), 'cup win earns Cup Run');
+        if (stage === 1) assert.ok(s.badges.includes('cup-qf'));
+        if (stage === 2) assert.ok(s.badges.includes('cup-sf'));
+        if (stage === 3) assert.ok(s.badges.includes('cup-champion'));
+      }
+      const res = recordResult(b, won);
+      if (res.status === 'advanced') assert.ok(RIVALS.some((r) => r.id === res.opponent));
+    }
+    cups++;
+    if (b.champion) titles++; else exits++;
+  }
+  assert.ok(titles > 0, `cup winnable (${titles} titles)`);
+  assert.ok(exits > 0, `cup losable (${exits} exits)`);
+  console.log(`lantern cup: ${cups} cups, ${cupDuels} cup duels, ${titles} titles, ${exits} exits`);
 }
 console.log('ALL TESTS PASS');

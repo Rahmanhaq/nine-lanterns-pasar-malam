@@ -5,7 +5,8 @@
 
 import { SUITS, EFFECTS, cardById } from './cards.js';
 import { LANES } from './lanes.js';
-import { MODES, RIVALS } from './modes.js';
+import { MODES, RIVALS, rivalById } from './modes.js';
+import { STAGES, createBracket, currentOpponent, recordResult } from './tournament.js';
 import { BADGES, badgeById } from './badges.js';
 import { createGame, playCard, endPlayerTurn, laneTotals, effectiveCost } from './engine.js';
 import { stageCover, stageEnd } from './shots.js';
@@ -27,6 +28,15 @@ let campaignUnlocked = loadNum('nine-lanterns-campaign', 0); // highest stop unl
 let chosenStop = Math.min(campaignUnlocked, 8);
 let career = loadCareer();
 let careerCounted = false;
+let bracket = loadBracket();
+let cupCounted = false;
+function loadBracket() {
+  try { const b = JSON.parse(localStorage.getItem('nine-lanterns-cup') || 'null');
+    if (b && b.alive) return b; } catch { /* fresh cup */ }
+  return createBracket(Math.floor(Math.random() * 1e9));
+}
+function saveBracket() { try { localStorage.setItem('nine-lanterns-cup', JSON.stringify(bracket)); } catch { /* offline */ } }
+const entrantName = (id) => id === 'you' ? '★ YOU' : id ? `${rivalById(id).icon} ${rivalById(id).name}` : '— TBD —';
 
 function loadNum(key, fallback) {
   try { const n = Number(localStorage.getItem(key)); return Number.isFinite(n) ? n : fallback; } catch { return fallback; }
@@ -90,17 +100,35 @@ function badgesRow(earned) {
     `<span class="badge ${earned.includes(b.id) ? '' : 'locked'}" title="${esc(b.how)}">${b.icon} ${b.name}</span>`).join('')}</div>`;
 }
 
+function bracketHtml() {
+  const match = (m, mine) => `<div class="cup-match ${mine ? 'mine' : ''} ${m.winner ? 'done' : ''}">
+    <span class="${m.winner === m.a ? 'won' : ''}">${entrantName(m.a)}</span>
+    <small>vs</small>
+    <span class="${m.winner === m.b ? 'won' : ''}">${entrantName(m.b)}</span></div>`;
+  const col = (title, matches) => `<div class="cup-col"><div class="cup-col-title">${title}</div>${matches}</div>`;
+  return `<div class="campaign-map cup-bracket" aria-label="Lantern Cup bracket, eight rivals">
+    <div class="map-title">🏆 LANTERN CUP BRACKET — 8 rivals, win 4 duels to lift the cup</div>
+    <div class="cup-row">
+      ${col('PLAY-IN', match(bracket.playin, bracket.stage === 0))}
+      ${col('QUARTERFINALS', bracket.quarters.map((m, i) => match(m, bracket.stage === 1 && i === 0)).join(''))}
+      ${col('SEMIFINALS', bracket.semis.map((m, i) => match(m, bracket.stage === 2 && i === 0)).join(''))}
+      ${col('FINAL', match(bracket.final, bracket.stage === 3) +
+        `<div class="cup-trophy">${bracket.champion ? '👑 CHAMPION!' : '🏆'}</div>`)}
+    </div></div>`;
+}
+
 function renderTitle() {
   const fan = ['lantern-9', 'spice-9', 'kite-9', 'coin-8', 'lantern-7'].map((id, i) => cardHtml(cardById(id), { i })).join('');
   app.innerHTML = `<div class="screen">
     <div><div class="game-title">🏮 NINE LANTERNS</div><div class="subtitle">PASAR MALAM DUEL</div></div>
-    <p class="tagline">48 cards (9 foil rares) · 4 suits · 3 lanes · 12 effects · 5 rivals · 5 modes · 9-stop campaign map —
+    <p class="tagline">48 cards (9 foil rares) · 4 suits · 3 lanes · 12 effects · 8 rivals · 6 modes · 9-stop campaign · 🏆 Lantern Cup bracket —
       outbid the rival stall-keeper, chase combos, read their intent before they strike.</p>
     <div class="fan">${fan}</div>
     <div class="pick-row">${MODES.map((m) => `
       <button class="pick ${chosenMode === m.id ? 'chosen' : ''}" data-action="mode" data-id="${m.id}">
         <span class="meta">${m.icon} ${m.nights} NIGHTS</span><br><b>${m.name}</b><p>${m.blurb}</p></button>`).join('')}
     </div>
+    ${chosenMode === 'tournament' ? bracketHtml() : `
     <div class="campaign-map" aria-label="Campaign map, nine market stops">
       <div class="map-title">🗺️ CAMPAIGN MAP — light all nine lanterns</div>
       <div class="map-row">${CAMPAIGN_STOPS.map((st, i) => `
@@ -110,13 +138,13 @@ function renderTitle() {
           <b>${i + 1}. ${esc(st.name)}</b><small>${st.nights} nights · ♥ ${st.rivalLife}</small>
         </button>${i < 8 ? '<span class="map-link">···</span>' : ''}`).join('')}
       </div>
-    </div>
+    </div>`}
     <div class="pick-row rivals-row">${RIVALS.map((r) => `
       <button class="pick ${chosenRival === r.id ? 'chosen' : ''}" data-action="rival" data-id="${r.id}">
         <span class="meta" style="color:${r.colour}">${r.icon} ${r.title.toUpperCase()}</span><br>
         <b>${r.name}</b><p>${r.blurb}</p></button>`).join('')}
     </div>
-    <button class="start-btn" data-action="start">▶ ${chosenMode === 'campaign' ? `START STOP ${chosenStop + 1}: ${CAMPAIGN_STOPS[chosenStop].name}` : chosenMode === 'daily' ? 'START DAILY CHALLENGE' : 'START DUEL'}</button>
+    <button class="start-btn" data-action="start">▶ ${chosenMode === 'campaign' ? `START STOP ${chosenStop + 1}: ${CAMPAIGN_STOPS[chosenStop].name}` : chosenMode === 'tournament' ? `🏆 CUP ${STAGES[bracket.stage]} vs ${rivalById(currentOpponent(bracket)).name}` : chosenMode === 'daily' ? 'START DAILY CHALLENGE' : 'START DUEL'}</button>
     <div class="career-strip">📊 CAREER — ${career.duels} duels · ${career.wins} wins · ${career.lanes} lanes won ·
       ★ ${career.stars} stars · ${career.damage} damage · best combo +${career.bestCombo} ·
       campaign lanterns lit ${Math.min(9, campaignUnlocked + (campaignUnlocked >= 8 ? 1 : 0))}/9</div>
@@ -183,7 +211,8 @@ function renderPlay() {
       <div class="hand-info"><div class="coins">🪙 ${s.playerCoins}</div>
         <div class="hint"><b>YOUR HAND</b><br>Click a card, then a lane. Pair +2 · Trio +5 · Cost run +4 · Rainbow +6 · ✦ Foil +1.</div>
         ${s.stop ? `<div class="stop-banner">🗺️ STOP ${s.campaignStop + 1}/9<br><b>${esc(s.stop.name)}</b></div>` : ''}
-        ${s.mode.id === 'daily' ? `<div class="stop-banner">📅 DAILY<br><b>Reach ★ 10</b></div>` : ''}</div>
+        ${s.mode.id === 'daily' ? `<div class="stop-banner">📅 DAILY<br><b>Reach ★ 10</b></div>` : ''}
+        ${s.mode.id === 'tournament' ? `<div class="stop-banner">🏆 LANTERN CUP<br><b>${STAGES[s.tournamentStage]}</b></div>` : ''}</div>
       <div class="hand">${hand || '<p class="tagline">No cards left — end the turn.</p>'}</div>
     </div>
     <div class="message">${esc(message)}</div>`;
@@ -213,6 +242,9 @@ function renderOver() {
     <div style="display:flex;gap:14px">
       ${s.mode.id === 'campaign' && won && s.campaignStop < 8
         ? `<button class="start-btn" data-action="next-stop">🗺️ NEXT STOP ${s.campaignStop + 2}: ${CAMPAIGN_STOPS[s.campaignStop + 1].name} ▶</button>` : ''}
+      ${s.mode.id === 'tournament' && bracket.alive
+        ? `<button class="start-btn" data-action="next-cup">🏆 CUP ${STAGES[bracket.stage]} vs ${rivalById(currentOpponent(bracket)).name} ▶</button>` : ''}
+      ${s.mode.id === 'tournament' && bracket.champion ? '<div class="cup-trophy big">👑 LANTERN CHAMPION!</div>' : ''}
       <button class="start-btn" data-action="rematch">↻ REMATCH</button>
       <button class="start-btn" data-action="title" style="filter:grayscale(.35)">TITLE</button>
     </div>
@@ -229,7 +261,11 @@ function render() {
 function startDuel(seed) {
   careerCounted = false;
   if (seed === undefined) seed = chosenMode === 'daily' ? dailySeed() : Math.floor(Math.random() * 1e9);
-  game = createGame({ modeId: chosenMode, rivalId: chosenRival, seed, campaignStop: chosenStop });
+  cupCounted = false;
+  game = chosenMode === 'tournament'
+    ? createGame({ modeId: 'tournament', rivalId: currentOpponent(bracket), seed,
+        tournamentStage: bracket.stage })
+    : createGame({ modeId: chosenMode, rivalId: chosenRival, seed, campaignStop: chosenStop });
   selected = -1; message = `Night 1 — ${game.rival.name} intends: ${game.intent.label}`;
   screen = 'play'; sound.deal(); render();
 }
@@ -241,6 +277,12 @@ function doEndTurn() {
   if (!res) return;
   if (game.badges.length > before) sound.combo();
   if (game.phase === 'over') {
+    if (game.mode.id === 'tournament' && !cupCounted) {
+      cupCounted = true;
+      recordResult(bracket, game.result.winner === 'player');
+      if (!bracket.alive && !bracket.champion) bracket = createBracket(Math.floor(Math.random() * 1e9));
+      saveBracket();
+    }
     saveBadges(); recordCareer(); screen = 'over';
     if (game.result.winner === 'player') sound.win(); else sound.lose();
   } else {
@@ -258,7 +300,7 @@ app.addEventListener('click', (e) => {
   else if (action === 'rival') { chosenRival = el.dataset.id; render(); }
   else if (action === 'stop') { chosenStop = Number(el.dataset.index); chosenMode = 'campaign'; render(); }
   else if (action === 'next-stop') { chosenStop = Math.min(8, game.campaignStop + 1); chosenMode = 'campaign'; startDuel(); }
-  else if (action === 'start' || action === 'rematch') startDuel();
+  else if (action === 'start' || action === 'rematch' || action === 'next-cup') { if (action === 'next-cup') chosenMode = 'tournament'; startDuel(); }
   else if (action === 'title') { screen = 'title'; render(); }
   else if (action === 'card') {
     const i = Number(el.dataset.index);
@@ -291,16 +333,18 @@ document.addEventListener('keydown', (e) => {
 // Screenshot staging + first paint.
 const shot = new URLSearchParams(location.search).get('shot');
 if (shot) document.body.classList.add('shot');
-if (shot === 'cover') { game = stageCover(); screen = 'play'; message = 'Campaign stop 7/9 Festival Square — night 3, block the combo on PANGGUNG!'; }
+if (shot === 'cover') { game = stageCover(); screen = 'play'; message = '🏆 Lantern Cup SEMIFINAL — night 3, block the combo on PANGGUNG!'; }
 else if (shot === 'win' || shot === 'loss') {
   game = stageEnd(shot === 'win'); screen = 'over';
   career = { duels: 15, wins: shot === 'win' ? 10 : 9, lanes: 65, stars: 94, damage: 141, bestCombo: 6 };
 }
 else if (shot === 'title') {
-  screen = 'title'; chosenMode = 'campaign';
+  screen = 'title'; chosenMode = 'tournament';
   campaignUnlocked = 6; chosenStop = 6;
-  career = { duels: 14, wins: 9, lanes: 61, stars: 88, damage: 132, bestCombo: 6 };
-  savedBadges = ['first-star','sweep','pair','trio','rainbow','cost-run','big-margin','peek','festival','foil','tour'];
+  bracket = createBracket(18);
+  recordResult(bracket, true); recordResult(bracket, true); // staged: you are in the semifinal
+  career = { duels: 17, wins: 12, lanes: 74, stars: 106, damage: 158, bestCombo: 6 };
+  savedBadges = ['first-star','sweep','pair','trio','rainbow','cost-run','big-margin','peek','festival','foil','tour','cup-run','cup-qf'];
 }
 else screen = 'title';
 render();

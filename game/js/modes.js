@@ -1,4 +1,4 @@
-// Five modes and five rival stall-keepers, each rival with a readable style.
+// Six modes and eight rival stall-keepers, each rival with a readable style.
 // The rival's intent is announced every night and honestly carried out (rival-ai.js),
 // so the player can block the target lane, outbid it narrowly, or silence it.
 
@@ -21,6 +21,11 @@ export const MODES = [
   {
     id: 'campaign', name: 'CAMPAIGN MAP', icon: '🗺️', nights: 6,
     blurb: 'Nine market stops, one lantern lit per win. Final boss at stop 9.',
+    playerLife: 20, rivalLife: 20, rivalCoinBonus: 0,
+  },
+  {
+    id: 'tournament', name: 'LANTERN CUP', icon: '🏆', nights: 6,
+    blurb: '8-rival bracket: play-in, quarter, semi, final. Win 4 duels.',
     playerLife: 20, rivalLife: 20, rivalCoinBonus: 0,
   },
   {
@@ -50,6 +55,18 @@ export const RIVALS = [
   {
     id: 'laras', name: 'Laras Koin', title: 'Coin Banker', colour: '#ffe27a', icon: '◎',
     style: 'banker', blurb: 'Banks coins, then buys the whole row.',
+  },
+  {
+    id: 'tania', name: 'Tania Layang', title: 'Kite Sniper', colour: '#7dd7ff', icon: '🪁',
+    style: 'sniper', blurb: 'Snipes your weakest lane. Guard every row.',
+  },
+  {
+    id: 'umar', name: 'Umar Arang', title: 'Charcoal Brute', colour: '#ff8a5c', icon: '🔥',
+    style: 'brute', blurb: 'All assault, every night. Brace for impact.',
+  },
+  {
+    id: 'putri', name: 'Putri Bulan', title: 'Moon Oracle', colour: '#c9a7ff', icon: '🌙',
+    style: 'oracle', blurb: 'Reads combos, defends late. Unpredictable.',
   },
 ];
 

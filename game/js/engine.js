@@ -35,16 +35,20 @@ export const coinsForNight = (night) => 2 + night; // rival: 3 coins night 1 …
 // gets one extra coin a night to keep the duel winnable by counter-play.
 export const playerCoinsForNight = (night) => coinsForNight(night) + 1;
 
-export function createGame({ modeId = 'duel', rivalId = 'sari', seed = 1, campaignStop = 0 } = {}) {
+export function createGame({ modeId = 'duel', rivalId = 'sari', seed = 1, campaignStop = 0, tournamentStage = null } = {}) {
   const baseMode = modeById(modeId);
   const stop = baseMode.id === 'campaign' ? stopByIndex(campaignStop) : null;
   // A campaign stop overrides length, life totals, purse and rival.
   const mode = stop ? { ...baseMode, nights: stop.nights, playerLife: stop.playerLife,
-    rivalLife: stop.rivalLife, rivalCoinBonus: stop.rivalCoinBonus } : baseMode;
+    rivalLife: stop.rivalLife, rivalCoinBonus: stop.rivalCoinBonus }
+    : baseMode.id === 'tournament' && tournamentStage !== null
+      ? { ...baseMode, rivalLife: 18 + tournamentStage * 2,
+          rivalCoinBonus: tournamentStage >= 2 ? 1 : 0 }
+      : baseMode;
   const rival = rivalById(stop ? stop.rivalId : rivalId);
   const rng = makeRng(seed);
   const state = {
-    mode, rival, rng, seed, stop, campaignStop: stop ? campaignStop : null,
+    mode, rival, rng, seed, stop, campaignStop: stop ? campaignStop : null, tournamentStage,
     night: 1, phase: 'player', // player | scored | over
     playerLife: mode.playerLife, rivalLife: mode.rivalLife,
     playerStars: 0, rivalStars: 0,
@@ -263,6 +267,12 @@ export function finishDuel(state) {
     if (state.mode.id === 'boss') earn(state, 'boss');
     if (state.mode.id === 'puzzle') earn(state, 'puzzle');
     if (state.mode.id === 'daily') earn(state, 'daily');
+    if (state.mode.id === 'tournament') {
+      earn(state, 'cup-run');
+      if (state.tournamentStage === 1) earn(state, 'cup-qf');
+      if (state.tournamentStage === 2) earn(state, 'cup-sf');
+      if (state.tournamentStage === 3) earn(state, 'cup-champion');
+    }
     if (state.mode.id === 'campaign') {
       earn(state, 'tour');
       if (state.campaignStop === 8) earn(state, 'nine-lit');

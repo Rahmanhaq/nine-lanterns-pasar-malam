@@ -18,7 +18,7 @@ function forcePlay(state, side, id, lane) {
 
 /** Cover: night 3 mid-duel — both hands, all three lanes live, intent announced. */
 export function stageCover() {
-  const s = createGame({ modeId: 'campaign', campaignStop: 6, seed: 18 }); // Festival Square stop
+  const s = createGame({ modeId: 'tournament', rivalId: 'putri', seed: 18, tournamentStage: 2 }); // Lantern Cup semifinal
   s.night = 3; s.playerLife = 17; s.rivalLife = 14; s.playerStars = 4; s.rivalStars = 3;
   s.event = eventById('festival'); // Festival Night: every lane +1 bonus star
   s.playerCoins = 6; s.rivalCoins = 5;
@@ -32,7 +32,7 @@ export function stageCover() {
   s.playerCoins = 6; s.rivalCoins = 4; s.peeked = 'spice-9'; s.playerLife = 17; s.rivalLife = 14;
   forceHand(s, 'player', ['lantern-9', 'spice-6', 'kite-9', 'spice-12', 'lantern-12']); // three foil rares in hand
   forceHand(s, 'rival', ['spice-9', 'coin-8', 'kite-7', 'lantern-7']);
-  s.log = ['Night 3 — Sari hunts a spice combo on the Festival Stage. Block her!'];
+  s.log = ['Lantern Cup semifinal, night 3 — Putri Bulan hunts a combo on PANGGUNG. Block her!'];
   return s;
 }
 

@@ -24,7 +24,7 @@ const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
 // Identity of this entry, printed once the dossier is written so a local run says what it packed.
 const GAME_TITLE = 'NINE LANTERNS — Pasar Malam Duel';
-const GAME_VERSION = 'v3';
+const GAME_VERSION = 'v4';
 const GAME_LANES = ['PASAR', 'PELABUHAN', 'PANGGUNG'] as const;
 const GAME_CARD_COUNT = 48;
 

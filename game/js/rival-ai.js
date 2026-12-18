@@ -31,6 +31,14 @@ export function chooseRivalIntent(state) {
   } else if (rival.style === 'guard') {
     // The Gate Guard almost always defends; every third night he sallies out.
     kind = night % 3 === 0 ? 'assault' : 'defend';
+  } else if (rival.style === 'sniper') {
+    kind = 'assault';
+    const totals = state.lanes ? state.lanes.map((l) => l.player.reduce((t, c) => t + c.power, 0)) : [0, 0, 0];
+    lane = totals.indexOf(Math.min(...totals));
+  } else if (rival.style === 'brute') {
+    kind = 'assault';
+  } else if (rival.style === 'oracle') {
+    kind = night % 3 === 0 ? 'defend' : 'combo';
   } else if (rival.style === 'banker') {
     // The Coin Banker saves on odd nights and spends the bank on even ones.
     kind = night >= state.mode.nights ? 'assault' : (night % 2 === 1 ? 'save' : 'assault');
