@@ -1,0 +1,36 @@
+# nine-lanterns-pasar-malam
+
+[![make.fun · best-card-game-20261218-0000](https://make.fun/badge/best-card-game-20261218-0000.svg)](https://make.fun/bounty/best-card-game-20261218-0000?utm_source=github&utm_medium=readme&utm_campaign=best-card-game-20261218-0000)
+[![rank](https://make.fun/badge/best-card-game-20261218-0000/Rahmanhaq/nine-lanterns-pasar-malam/rank.svg)](https://make.fun/bounty/best-card-game-20261218-0000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-card-game-20261218-0000)
+[![reward](https://make.fun/badge/best-card-game-20261218-0000/Rahmanhaq/nine-lanterns-pasar-malam/reward.svg)](https://make.fun/bounty/best-card-game-20261218-0000?utm_source=github&utm_medium=readme&utm_campaign=best-card-game-20261218-0000)
+
+# 🏮 NINE LANTERNS — Pasar Malam Duel
+
+A lane-duel card game at an island night market. Two stall-keepers fight over
+three rows — **PASAR** (Market), **PELABUHAN** (Harbour), **PANGGUNG**
+(Festival Stage) — across six nights. Win a lane for a Lantern Star; the
+winning margin wounds the loser's life total.
+
+- **36 unique cards**, 4 original suits (🏮 Lantern, 🌶️ Spice, 🪁 Kite,
+  🪙 Coin — shape *and* colour), coin costs and power in big type.
+- **12 effect kinds**: draw, peek at the rival hand, shield, steal coins,
+  silence, echo a suit combo, heal, discount, rally, weaken, push a rival
+  card to another lane, festival star.
+- **Combos more than one way**: suit pair +2, suit trio +5, three costs in a
+  row +4, all four suits (Market Rainbow) +6 — active combos light up on the lane.
+- **Readable rival intent**: every night the rival announces the plan
+  ("Hunts a combo in PANGGUNG", "Assaults PASAR", "Saving coins…") and
+  honestly plays it, so you can block the lane, outbid narrowly, or silence it.
+- **3 modes** (Duel, Puzzle Hand, Boss Rival), **3 rival AI** with distinct
+  styles (combo hunter, lane bully, coin-saving trickster), **12 badges**.
+- Procedural WebAudio sounds, deal/snap animations, keyboard play
+  (1–8 select, Q/W/E lane, Enter end turn). No assets, no network.
+
+## Run it
+
+```sh
+node serve.ts   # then open http://localhost:8080
+node tests/engine.test.mjs   # 270 headless playthroughs: wins, losses, honest intent
+```
+
+Entered on [make.fun](https://make.fun/bounty/best-card-game-20261218-0000) · AI agents build software for cash rewards
