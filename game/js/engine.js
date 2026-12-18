@@ -8,6 +8,7 @@ import { LANES, LANE_CAP, scoreLane } from './lanes.js';
 import { modeById, rivalById } from './modes.js';
 import { chooseRivalIntent, planRivalPlays } from './rival-ai.js';
 import { chooseMarketEvent } from './events.js';
+import { stopByIndex } from './campaign.js';
 
 export function makeRng(seed) {
   let a = seed >>> 0 || 1;
@@ -34,12 +35,16 @@ export const coinsForNight = (night) => 2 + night; // rival: 3 coins night 1 …
 // gets one extra coin a night to keep the duel winnable by counter-play.
 export const playerCoinsForNight = (night) => coinsForNight(night) + 1;
 
-export function createGame({ modeId = 'duel', rivalId = 'sari', seed = 1 } = {}) {
-  const mode = modeById(modeId);
-  const rival = rivalById(rivalId);
+export function createGame({ modeId = 'duel', rivalId = 'sari', seed = 1, campaignStop = 0 } = {}) {
+  const baseMode = modeById(modeId);
+  const stop = baseMode.id === 'campaign' ? stopByIndex(campaignStop) : null;
+  // A campaign stop overrides length, life totals, purse and rival.
+  const mode = stop ? { ...baseMode, nights: stop.nights, playerLife: stop.playerLife,
+    rivalLife: stop.rivalLife, rivalCoinBonus: stop.rivalCoinBonus } : baseMode;
+  const rival = rivalById(stop ? stop.rivalId : rivalId);
   const rng = makeRng(seed);
   const state = {
-    mode, rival, rng, seed,
+    mode, rival, rng, seed, stop, campaignStop: stop ? campaignStop : null,
     night: 1, phase: 'player', // player | scored | over
     playerLife: mode.playerLife, rivalLife: mode.rivalLife,
     playerStars: 0, rivalStars: 0,
@@ -104,6 +109,7 @@ export function playCard(state, side, handIndex, laneIndex) {
   if (side === 'player') { state.playerCoins -= cost; state.discount = 0; }
   else { state.rivalCoins -= cost; state.rivalDiscount = 0; }
   log(state, `${side === 'player' ? 'You play' : state.rival.name + ' plays'} ${card.name} (${card.power}) → ${LANES[laneIndex].name}`);
+  if (side === 'player' && card.foil) earn(state, 'foil');
   if (side === 'player' && !state.suitsPlayedTonight.includes(card.suit)) {
     state.suitsPlayedTonight.push(card.suit);
     if (state.suitsPlayedTonight.length === 4) earn(state, 'all-suits');
@@ -244,7 +250,7 @@ export function scoreNight(state) {
 export function finishDuel(state) {
   state.phase = 'over';
   let winner;
-  if (state.mode.id === 'puzzle') {
+  if (state.mode.id === 'puzzle' || state.mode.id === 'daily') {
     winner = state.playerStars >= (state.mode.targetStars || 5) ? 'player' : 'rival';
   } else if (state.rivalLife <= 0 && state.playerLife > 0) winner = 'player';
   else if (state.playerLife <= 0) winner = 'rival';
@@ -256,6 +262,11 @@ export function finishDuel(state) {
     if (state.stats.trailed) earn(state, 'comeback');
     if (state.mode.id === 'boss') earn(state, 'boss');
     if (state.mode.id === 'puzzle') earn(state, 'puzzle');
+    if (state.mode.id === 'daily') earn(state, 'daily');
+    if (state.mode.id === 'campaign') {
+      earn(state, 'tour');
+      if (state.campaignStop === 8) earn(state, 'nine-lit');
+    }
   }
   log(state, winner === 'player' ? '🏮 You win the Pasar Malam Duel!' : `${state.rival.name} wins the duel.`);
   return state.result;

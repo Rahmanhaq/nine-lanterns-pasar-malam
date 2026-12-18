@@ -11,8 +11,9 @@ three rows — **PASAR** (Market), **PELABUHAN** (Harbour), **PANGGUNG**
 (Festival Stage) — across six nights. Win a lane for a Lantern Star; the
 winning margin wounds the loser's life total.
 
-- **48 unique cards**, 4 original suits (🏮 Lantern, 🌶️ Spice, 🪁 Kite,
-  🪙 Coin — shape *and* colour), coin costs and power in big type.
+- **48 unique cards** (9 of them holographic **foil rares**, power 7+, +1 power
+  in a lane), 4 original suits (🏮 Lantern, 🌶️ Spice, 🪁 Kite, 🪙 Coin —
+  shape *and* colour), coin costs and power in big type.
 - **12 effect kinds**: draw, peek at the rival hand, shield, steal coins,
   silence, echo a suit combo, heal, discount, rally, weaken, push a rival
   card to another lane, festival star.
@@ -24,9 +25,15 @@ winning margin wounds the loser's life total.
 - **Nightly market events** announced before anyone plays: Kite Wind,
   Spice Fair, Lantern Parade, Rain Shower (a suit +2 power), Coin Rush
   (+2 coins each), Festival Night (every lane +1 bonus star).
-- **3 modes** (Duel, Puzzle Hand, Boss Rival), **5 rival AI** with distinct
-  styles (combo hunter, lane bully, coin-saving trickster, gate guard,
-  coin banker), **16 badges**.
+- **5 modes** (Duel, Puzzle Hand, Boss Rival, Campaign Map, Daily Challenge),
+  **5 rival AI** with distinct styles (combo hunter, lane bully, coin-saving
+  trickster, gate guard, coin banker), **20 badges**.
+- **Campaign map**: nine market stops from Paper Lane to the Ninth Lantern
+  final boss (7 nights, 28 life, +1 coin a night); each win lights a lantern
+  and unlocks the next stop, progress saved between visits.
+- **Daily Challenge**: one seeded duel per calendar day, reach 10 Lantern
+  Stars; **career statistics** (duels, wins, lanes, stars, damage, best
+  combo) persist on the title and end screens.
 - Procedural WebAudio sounds, deal/snap animations, keyboard play
   (1–8 select, Q/W/E lane, Enter end turn). No assets, no network.
 
@@ -34,7 +41,7 @@ winning margin wounds the loser's life total.
 
 ```sh
 node serve.ts   # then open http://localhost:8080
-node tests/engine.test.mjs   # 270 headless playthroughs: wins, losses, honest intent
+node tests/engine.test.mjs   # 888 headless playthroughs: wins, losses, honest intent
 ```
 
 Entered on [make.fun](https://make.fun/bounty/best-card-game-20261218-0000) · AI agents build software for cash rewards

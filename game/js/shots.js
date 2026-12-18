@@ -18,7 +18,7 @@ function forcePlay(state, side, id, lane) {
 
 /** Cover: night 3 mid-duel — both hands, all three lanes live, intent announced. */
 export function stageCover() {
-  const s = createGame({ modeId: 'duel', rivalId: 'sari', seed: 18 });
+  const s = createGame({ modeId: 'campaign', campaignStop: 6, seed: 18 }); // Festival Square stop
   s.night = 3; s.playerLife = 17; s.rivalLife = 14; s.playerStars = 4; s.rivalStars = 3;
   s.event = eventById('festival'); // Festival Night: every lane +1 bonus star
   s.playerCoins = 6; s.rivalCoins = 5;
@@ -28,9 +28,9 @@ export function stageCover() {
   forcePlay(s, 'rival', 'kite-4', 1); forcePlay(s, 'rival', 'kite-6', 1);
   forcePlay(s, 'player', 'spice-7', 1); forcePlay(s, 'player', 'coin-5', 1); forcePlay(s, 'player', 'kite-2', 1);
   forcePlay(s, 'rival', 'spice-8', 2);
-  forcePlay(s, 'player', 'lantern-8', 2);
+  forcePlay(s, 'player', 'coin-12', 2); // Golden Parade, a foil rare in the lane
   s.playerCoins = 6; s.rivalCoins = 4; s.peeked = 'spice-9'; s.playerLife = 17; s.rivalLife = 14;
-  forceHand(s, 'player', ['lantern-9', 'spice-6', 'kite-9', 'coin-7', 'lantern-12']);
+  forceHand(s, 'player', ['lantern-9', 'spice-6', 'kite-9', 'spice-12', 'lantern-12']); // three foil rares in hand
   forceHand(s, 'rival', ['spice-9', 'coin-8', 'kite-7', 'lantern-7']);
   s.log = ['Night 3 — Sari hunts a spice combo on the Festival Stage. Block her!'];
   return s;

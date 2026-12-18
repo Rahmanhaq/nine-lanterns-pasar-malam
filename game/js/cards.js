@@ -1,4 +1,4 @@
-// The 48 unique cards of NINE LANTERNS: four suits of the night market, twelve cards each.
+// The 48 unique cards (nine of them foil rares, power 7+: holographic, +1 power in a lane) of NINE LANTERNS: four suits of the night market, twelve cards each.
 // Every card has a coin cost, a power value, a suit (shape + colour, never colour alone)
 // and one of twelve effect kinds, written in three to five words for thumbnail reading.
 
@@ -57,7 +57,7 @@ export function buildCardPool() {
   const pool = [];
   for (const [suit, rows] of Object.entries(ROSTER)) {
     rows.forEach(([name, cost, power, effect], i) => {
-      pool.push({ id: `${suit}-${i + 1}`, name, suit, cost, power, effect });
+      pool.push({ id: `${suit}-${i + 1}`, name, suit, cost, power, effect, foil: power >= 7 });
     });
   }
   return pool;

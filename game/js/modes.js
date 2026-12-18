@@ -1,4 +1,4 @@
-// Three modes and five rival stall-keepers, each rival with a readable style.
+// Five modes and five rival stall-keepers, each rival with a readable style.
 // The rival's intent is announced every night and honestly carried out (rival-ai.js),
 // so the player can block the target lane, outbid it narrowly, or silence it.
 
@@ -17,6 +17,16 @@ export const MODES = [
     id: 'boss', name: 'BOSS RIVAL', icon: '👑', nights: 6,
     blurb: 'The market boss: more life, +1 coin every night.',
     playerLife: 18, rivalLife: 26, rivalCoinBonus: 1,
+  },
+  {
+    id: 'campaign', name: 'CAMPAIGN MAP', icon: '🗺️', nights: 6,
+    blurb: 'Nine market stops, one lantern lit per win. Final boss at stop 9.',
+    playerLife: 20, rivalLife: 20, rivalCoinBonus: 0,
+  },
+  {
+    id: 'daily', name: 'DAILY CHALLENGE', icon: '📅', nights: 6,
+    blurb: 'Same seeded duel for everyone today. Reach 10 Lantern Stars.',
+    playerLife: 20, rivalLife: 20, rivalCoinBonus: 0, targetStars: 10,
   },
 ];
 

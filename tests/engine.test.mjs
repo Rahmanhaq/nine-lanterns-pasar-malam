@@ -11,7 +11,7 @@ assert.equal(CARD_POOL.length, 48, '48 unique cards');
 assert.equal(new Set(CARD_POOL.map((c) => c.id)).size, 48);
 assert.equal(new Set(CARD_POOL.map((c) => c.suit)).size, 4, '4 suits');
 assert.equal(Object.keys(EFFECTS).length, 12, '12 effect kinds');
-assert.equal(MODES.length, 3); assert.equal(RIVALS.length, 5); assert.equal(BADGES.length, 16);
+assert.equal(MODES.length, 5); assert.equal(RIVALS.length, 5); assert.equal(BADGES.length, 20);
 
 // Combos: pair, trio, cost run, rainbow, echo doubling.
 const c = (suit, cost, power = 2) => ({ suit, cost, power, name: 'x', effect: 'draw' });
@@ -104,5 +104,53 @@ console.log(`playthroughs: ${duels} duels, ${wins} wins, ${losses} losses`);
   }
   assert.ok(festivalSeen > 0, `festival nights occur (${festivalSeen})`);
   console.log(`market events: 7 events, suit bonus verified, ${festivalSeen} festival nights in 40 duels`);
+}
+
+// v3: foil rares, nine-stop campaign, daily challenge target.
+{
+  const foils = CARD_POOL.filter((card) => card.foil);
+  assert.equal(foils.length, 9, '9 foil rares');
+  assert.ok(foils.every((card) => card.power >= 7));
+  const foilCard = { suit: 'coin', cost: 6, power: 9, name: 'x', effect: 'festival', foil: true };
+  assert.equal(scoreLane([foilCard]).total, 10, 'foil +1 power in lane');
+  assert.equal(scoreLane([foilCard]).foilBonus, 1);
+
+  const { CAMPAIGN_STOPS } = await import('../game/js/campaign.js');
+  assert.equal(CAMPAIGN_STOPS.length, 9, '9 campaign stops');
+  assert.equal(CAMPAIGN_STOPS[8].rivalLife, 28, 'final boss purse of life');
+  let campaignWins = 0, campaignLosses = 0;
+  for (let stop = 0; stop < 9; stop++) for (let seed = 1; seed <= 12; seed++) {
+    const s = createGame({ modeId: 'campaign', campaignStop: stop, seed: seed * 13 + stop });
+    assert.equal(s.stop, CAMPAIGN_STOPS[stop]);
+    assert.equal(s.rival.id, CAMPAIGN_STOPS[stop].rivalId, 'stop sets rival');
+    assert.equal(s.mode.nights, CAMPAIGN_STOPS[stop].nights, 'stop sets length');
+    let guard = 0;
+    while (s.phase !== 'over' && guard++ < 60) {
+      if (seed % 3 !== 0) greedyTurn(s);
+      endPlayerTurn(s);
+    }
+    assert.equal(s.phase, 'over', `campaign stop ${stop + 1} seed ${seed} finished`);
+    if (s.result.winner === 'player') {
+      campaignWins++;
+      assert.ok(s.badges.includes('tour'), 'campaign win earns Market Tour');
+      if (stop === 8) assert.ok(s.badges.includes('nine-lit'), 'boss win earns Nine Lit');
+    } else campaignLosses++;
+  }
+  assert.ok(campaignWins > 0 && campaignLosses > 0,
+    `campaign winnable and losable (${campaignWins}W/${campaignLosses}L of 108)`);
+  console.log(`campaign: 9 stops x 12 seeds = 108 duels, ${campaignWins} wins, ${campaignLosses} losses`);
+
+  // Daily challenge: fixed seed, star target decides, both outcomes reachable.
+  let dailyWins = 0, dailyLosses = 0;
+  for (let seed = 20261201; seed <= 20261230; seed++) {
+    const s = createGame({ modeId: 'daily', rivalId: 'sari', seed });
+    let guard = 0;
+    while (s.phase !== 'over' && guard++ < 60) { greedyTurn(s); endPlayerTurn(s); }
+    assert.equal(s.phase, 'over');
+    if (s.result.winner === 'player') { dailyWins++; assert.ok(s.playerStars >= 10); }
+    else dailyLosses++;
+  }
+  console.log(`daily challenge: 30 seeded duels, ${dailyWins} clears, ${dailyLosses} misses`);
+  assert.ok(dailyWins > 0, 'daily target reachable by greedy play');
 }
 console.log('ALL TESTS PASS');

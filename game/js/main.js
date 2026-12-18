@@ -9,6 +9,7 @@ import { MODES, RIVALS } from './modes.js';
 import { BADGES, badgeById } from './badges.js';
 import { createGame, playCard, endPlayerTurn, laneTotals, effectiveCost } from './engine.js';
 import { stageCover, stageEnd } from './shots.js';
+import { CAMPAIGN_STOPS } from './campaign.js';
 import { sound } from './sound.js';
 
 const SUIT_ICON = { lantern: '🏮', spice: '🌶️', kite: '🪁', coin: '🪙' };
@@ -22,6 +23,34 @@ let game = null;
 let selected = -1;
 let message = '';
 let savedBadges = loadBadges();
+let campaignUnlocked = loadNum('nine-lanterns-campaign', 0); // highest stop unlocked (0-8)
+let chosenStop = Math.min(campaignUnlocked, 8);
+let career = loadCareer();
+let careerCounted = false;
+
+function loadNum(key, fallback) {
+  try { const n = Number(localStorage.getItem(key)); return Number.isFinite(n) ? n : fallback; } catch { return fallback; }
+}
+function loadCareer() {
+  try { return { duels: 0, wins: 0, lanes: 0, stars: 0, damage: 0, bestCombo: 0,
+    ...JSON.parse(localStorage.getItem('nine-lanterns-career') || '{}') }; }
+  catch { return { duels: 0, wins: 0, lanes: 0, stars: 0, damage: 0, bestCombo: 0 }; }
+}
+function recordCareer() {
+  if (!game || careerCounted) return;
+  careerCounted = true;
+  career.duels++; if (game.result.winner === 'player') career.wins++;
+  career.lanes += game.stats.lanesWon; career.stars += game.playerStars;
+  career.damage += game.stats.damageDealt;
+  career.bestCombo = Math.max(career.bestCombo, game.stats.biggestCombo);
+  if (game.mode.id === 'campaign' && game.result.winner === 'player') {
+    campaignUnlocked = Math.max(campaignUnlocked, Math.min(8, game.campaignStop + 1));
+    chosenStop = campaignUnlocked;
+    try { localStorage.setItem('nine-lanterns-campaign', String(campaignUnlocked)); } catch { /* offline */ }
+  }
+  try { localStorage.setItem('nine-lanterns-career', JSON.stringify(career)); } catch { /* offline */ }
+}
+const dailySeed = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
 
 function loadBadges() {
   try { return JSON.parse(localStorage.getItem('nine-lanterns-badges') || '[]'); } catch { return []; }
@@ -36,22 +65,23 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 function cardHtml(card, opts = {}) {
   const suit = SUITS[card.suit];
   const fx = EFFECTS[card.effect];
-  return `<button class="card ${opts.cls || ''}" style="--suit:${suit.colour};animation-delay:${(opts.i || 0) * 70}ms"
+  return `<button class="card ${card.foil ? 'foil' : '' } ${opts.cls || ''}" style="--suit:${suit.colour};animation-delay:${(opts.i || 0) * 70}ms"
     ${opts.action ? `data-action="${opts.action}" data-index="${opts.i}"` : ''} aria-label="${esc(card.name)}">
     <span class="cost">${opts.cost ?? card.cost}</span>
     <span class="pw">${card.power}<small>POWER</small></span>
     <div class="suit-ico">${SUIT_ICON[card.suit]}</div>
     <div class="nm">${esc(card.name)}</div>
     <div class="suit-name">${suit.name.toUpperCase()}</div>
+    ${card.foil ? '<div class="foil-tag">✦ FOIL RARE +1</div>' : ''}
     <div class="fx">${fx.icon} ${fx.label}</div>
   </button>`;
 }
 
 function miniHtml(card) {
   const suit = SUITS[card.suit];
-  return `<div class="mini" style="--suit:${suit.colour}">
+  return `<div class="mini ${card.foil ? 'foil' : ''}" style="--suit:${suit.colour}">
     <span class="pw">${card.power}</span><span>${SUIT_ICON[card.suit]}</span>
-    <span class="mini-text"><span class="nm">${esc(card.name)}</span> <span class="fx">· ${EFFECTS[card.effect].label}</span></span>
+    <span class="mini-text"><span class="nm">${card.foil ? '✦ ' : ''}${esc(card.name)}</span> <span class="fx">· ${EFFECTS[card.effect].label}</span></span>
     <span class="cost">${card.cost}</span></div>`;
 }
 
@@ -64,19 +94,32 @@ function renderTitle() {
   const fan = ['lantern-9', 'spice-9', 'kite-9', 'coin-8', 'lantern-7'].map((id, i) => cardHtml(cardById(id), { i })).join('');
   app.innerHTML = `<div class="screen">
     <div><div class="game-title">🏮 NINE LANTERNS</div><div class="subtitle">PASAR MALAM DUEL</div></div>
-    <p class="tagline">48 cards · 4 suits · 3 lanes · 12 effects · 5 rivals · nightly market events —
+    <p class="tagline">48 cards (9 foil rares) · 4 suits · 3 lanes · 12 effects · 5 rivals · 5 modes · 9-stop campaign map —
       outbid the rival stall-keeper, chase combos, read their intent before they strike.</p>
     <div class="fan">${fan}</div>
     <div class="pick-row">${MODES.map((m) => `
       <button class="pick ${chosenMode === m.id ? 'chosen' : ''}" data-action="mode" data-id="${m.id}">
         <span class="meta">${m.icon} ${m.nights} NIGHTS</span><br><b>${m.name}</b><p>${m.blurb}</p></button>`).join('')}
     </div>
+    <div class="campaign-map" aria-label="Campaign map, nine market stops">
+      <div class="map-title">🗺️ CAMPAIGN MAP — light all nine lanterns</div>
+      <div class="map-row">${CAMPAIGN_STOPS.map((st, i) => `
+        <button class="map-node ${i === chosenStop ? 'chosen' : ''} ${i <= campaignUnlocked ? 'lit' : 'locked'} ${i === 8 ? 'boss-node' : ''}"
+          data-action="stop" data-index="${i}" ${i > campaignUnlocked ? 'disabled' : ''} title="${esc(st.blurb)}">
+          <span class="node-ico">${i <= campaignUnlocked ? st.icon : '🔒'}</span>
+          <b>${i + 1}. ${esc(st.name)}</b><small>${st.nights} nights · ♥ ${st.rivalLife}</small>
+        </button>${i < 8 ? '<span class="map-link">···</span>' : ''}`).join('')}
+      </div>
+    </div>
     <div class="pick-row rivals-row">${RIVALS.map((r) => `
       <button class="pick ${chosenRival === r.id ? 'chosen' : ''}" data-action="rival" data-id="${r.id}">
         <span class="meta" style="color:${r.colour}">${r.icon} ${r.title.toUpperCase()}</span><br>
         <b>${r.name}</b><p>${r.blurb}</p></button>`).join('')}
     </div>
-    <button class="start-btn" data-action="start">▶ START DUEL</button>
+    <button class="start-btn" data-action="start">▶ ${chosenMode === 'campaign' ? `START STOP ${chosenStop + 1}: ${CAMPAIGN_STOPS[chosenStop].name}` : chosenMode === 'daily' ? 'START DAILY CHALLENGE' : 'START DUEL'}</button>
+    <div class="career-strip">📊 CAREER — ${career.duels} duels · ${career.wins} wins · ${career.lanes} lanes won ·
+      ★ ${career.stars} stars · ${career.damage} damage · best combo +${career.bestCombo} ·
+      campaign lanterns lit ${Math.min(9, campaignUnlocked + (campaignUnlocked >= 8 ? 1 : 0))}/9</div>
     ${badgesRow(savedBadges)}
   </div>`;
 }
@@ -93,6 +136,8 @@ function renderPlay() {
     const comboTags = [
       ...t.player.combos.map((c) => `<span class="combo-tag">≋ YOU: ${esc(c.name)} +${c.bonus}</span>`),
       ...t.rival.combos.map((c) => `<span class="combo-tag" style="background:#ff7d97">≋ RIVAL: ${esc(c.name)} +${c.bonus}</span>`),
+      ...(t.player.foilBonus ? [`<span class="combo-tag foil-tag2">✦ YOU: foil +${t.player.foilBonus}</span>`] : []),
+      ...(t.rival.foilBonus ? [`<span class="combo-tag foil-tag2">✦ RIVAL: foil +${t.rival.foilBonus}</span>`] : []),
     ].join(' ');
     return `<section class="lane ${selected >= 0 ? 'targetable' : ''}" style="--lane:${lane.colour}"
         data-action="lane" data-index="${i}" aria-label="${lane.name} lane">
@@ -136,7 +181,9 @@ function renderPlay() {
     <div class="lanes">${lanes}</div>
     <div class="hand-row">
       <div class="hand-info"><div class="coins">🪙 ${s.playerCoins}</div>
-        <div class="hint"><b>YOUR HAND</b><br>Click a card, then a lane. Pair +2 · Trio +5 · Cost run +4 · Rainbow +6.</div></div>
+        <div class="hint"><b>YOUR HAND</b><br>Click a card, then a lane. Pair +2 · Trio +5 · Cost run +4 · Rainbow +6 · ✦ Foil +1.</div>
+        ${s.stop ? `<div class="stop-banner">🗺️ STOP ${s.campaignStop + 1}/9<br><b>${esc(s.stop.name)}</b></div>` : ''}
+        ${s.mode.id === 'daily' ? `<div class="stop-banner">📅 DAILY<br><b>Reach ★ 10</b></div>` : ''}</div>
       <div class="hand">${hand || '<p class="tagline">No cards left — end the turn.</p>'}</div>
     </div>
     <div class="message">${esc(message)}</div>`;
@@ -161,7 +208,11 @@ function renderOver() {
       <div class="stat-card"><b>${s.stats.damageDealt}</b><span>DAMAGE DEALT</span></div>
     </div>
     ${newBadges.length ? `<p class="tagline"><b>Badges — earned ones lit:</b></p>${badgesRow(s.badges)}` : ''}
+    <div class="career-strip">📊 CAREER — ${career.duels} duels · ${career.wins} wins · ${career.lanes} lanes ·
+      ★ ${career.stars} stars · best combo +${career.bestCombo}${s.stop ? ` · campaign stop ${s.campaignStop + 1}/9 ${esc(s.stop.name)}` : ''}</div>
     <div style="display:flex;gap:14px">
+      ${s.mode.id === 'campaign' && won && s.campaignStop < 8
+        ? `<button class="start-btn" data-action="next-stop">🗺️ NEXT STOP ${s.campaignStop + 2}: ${CAMPAIGN_STOPS[s.campaignStop + 1].name} ▶</button>` : ''}
       <button class="start-btn" data-action="rematch">↻ REMATCH</button>
       <button class="start-btn" data-action="title" style="filter:grayscale(.35)">TITLE</button>
     </div>
@@ -175,8 +226,10 @@ function render() {
   else renderOver();
 }
 
-function startDuel(seed = Math.floor(Math.random() * 1e9)) {
-  game = createGame({ modeId: chosenMode, rivalId: chosenRival, seed });
+function startDuel(seed) {
+  careerCounted = false;
+  if (seed === undefined) seed = chosenMode === 'daily' ? dailySeed() : Math.floor(Math.random() * 1e9);
+  game = createGame({ modeId: chosenMode, rivalId: chosenRival, seed, campaignStop: chosenStop });
   selected = -1; message = `Night 1 — ${game.rival.name} intends: ${game.intent.label}`;
   screen = 'play'; sound.deal(); render();
 }
@@ -188,7 +241,7 @@ function doEndTurn() {
   if (!res) return;
   if (game.badges.length > before) sound.combo();
   if (game.phase === 'over') {
-    saveBadges(); screen = 'over';
+    saveBadges(); recordCareer(); screen = 'over';
     if (game.result.winner === 'player') sound.win(); else sound.lose();
   } else {
     message = `Night ${game.night} — intent: ${game.intent.label}`;
@@ -203,6 +256,8 @@ app.addEventListener('click', (e) => {
   const action = el.dataset.action;
   if (action === 'mode') { chosenMode = el.dataset.id; render(); }
   else if (action === 'rival') { chosenRival = el.dataset.id; render(); }
+  else if (action === 'stop') { chosenStop = Number(el.dataset.index); chosenMode = 'campaign'; render(); }
+  else if (action === 'next-stop') { chosenStop = Math.min(8, game.campaignStop + 1); chosenMode = 'campaign'; startDuel(); }
   else if (action === 'start' || action === 'rematch') startDuel();
   else if (action === 'title') { screen = 'title'; render(); }
   else if (action === 'card') {
@@ -236,8 +291,16 @@ document.addEventListener('keydown', (e) => {
 // Screenshot staging + first paint.
 const shot = new URLSearchParams(location.search).get('shot');
 if (shot) document.body.classList.add('shot');
-if (shot === 'cover') { game = stageCover(); screen = 'play'; message = 'Night 3 — block the combo on PANGGUNG!'; }
-else if (shot === 'win') { game = stageEnd(true); screen = 'over'; }
-else if (shot === 'loss') { game = stageEnd(false); screen = 'over'; }
+if (shot === 'cover') { game = stageCover(); screen = 'play'; message = 'Campaign stop 7/9 Festival Square — night 3, block the combo on PANGGUNG!'; }
+else if (shot === 'win' || shot === 'loss') {
+  game = stageEnd(shot === 'win'); screen = 'over';
+  career = { duels: 15, wins: shot === 'win' ? 10 : 9, lanes: 65, stars: 94, damage: 141, bestCombo: 6 };
+}
+else if (shot === 'title') {
+  screen = 'title'; chosenMode = 'campaign';
+  campaignUnlocked = 6; chosenStop = 6;
+  career = { duels: 14, wins: 9, lanes: 61, stars: 88, damage: 132, bestCombo: 6 };
+  savedBadges = ['first-star','sweep','pair','trio','rainbow','cost-run','big-margin','peek','festival','foil','tour'];
+}
 else screen = 'title';
 render();
