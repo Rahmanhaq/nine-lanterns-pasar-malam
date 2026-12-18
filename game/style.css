@@ -152,3 +152,21 @@ body.shot *, body.shot *::before, body.shot *::after { animation: none !importan
 
 .card .pw small { display: none; }
 .revealed .mini .fx { display: none; }
+
+/* v2: nightly market event banner, five-rival pick row, full peeked name. */
+.event-banner { background: linear-gradient(180deg,#7a4d00,#5c3a00); color: #ffe9b8;
+  border: 2px solid #ffd94d; font-size: 17px; font-weight: 900; padding: 7px 14px;
+  border-radius: 12px; box-shadow: 0 0 18px rgba(255,217,77,.5); white-space: nowrap; }
+.event-banner small { display: block; font-size: 11px; font-weight: 700; letter-spacing: .5px; }
+.rivals-row .pick { width: 238px; padding: 9px 12px; }
+.rivals-row .pick b { font-size: 18px; }
+.rivals-row .pick p { font-size: 12.5px; }
+.revealed { width: 238px; }
+.revealed .mini-text { white-space: normal; overflow: visible; text-overflow: clip; }
+.badges-row { max-width: 1120px; }
+.rival-strip { gap: 10px; }
+.rival-id { min-width: 186px; }
+.intent { font-size: 18px; padding: 8px 14px; }
+.event-banner { font-size: 15px; padding: 6px 11px; }
+.card-back { width: 44px; height: 62px; }
+.rival-id .title { white-space: nowrap; font-size: 11px; letter-spacing: 1px; }

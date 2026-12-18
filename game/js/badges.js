@@ -1,4 +1,4 @@
-// Twelve badges. Each is earned by a real, checkable event during a duel;
+// Sixteen badges. Each is earned by a real, checkable event during a duel;
 // the engine records unlocks on the game state and the UI persists them.
 
 export const BADGES = [
@@ -14,6 +14,10 @@ export const BADGES = [
   { id: 'comeback',     icon: '♥', name: 'Comeback',        how: 'Win after trailing in stars' },
   { id: 'boss',         icon: '👑', name: 'Boss Beaten',     how: 'Win Boss Rival mode' },
   { id: 'puzzle',       icon: '🧩', name: 'Puzzle Solved',   how: 'Solve the Puzzle Hand' },
+  { id: 'festival',     icon: '🎆', name: 'Festival Star',   how: 'Win a lane on Festival Night' },
+  { id: 'all-suits',    icon: '🌈', name: 'Four Suits',      how: 'Play all 4 suits in one night' },
+  { id: 'thrifty',      icon: '◎', name: 'Thrifty Keeper',  how: 'Win a night with 3+ coins unspent' },
+  { id: 'untouched',    icon: '🏮', name: 'Untouched',       how: 'Win a duel with 15+ life left' },
 ];
 
 export const badgeById = (id) => BADGES.find((b) => b.id === id);

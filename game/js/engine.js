@@ -7,6 +7,7 @@ import { CARD_POOL } from './cards.js';
 import { LANES, LANE_CAP, scoreLane } from './lanes.js';
 import { modeById, rivalById } from './modes.js';
 import { chooseRivalIntent, planRivalPlays } from './rival-ai.js';
+import { chooseMarketEvent } from './events.js';
 
 export function makeRng(seed) {
   let a = seed >>> 0 || 1;
@@ -47,13 +48,15 @@ export function createGame({ modeId = 'duel', rivalId = 'sari', seed = 1 } = {})
     playerHand: [], rivalHand: [],
     lanes: [emptyLane(), emptyLane(), emptyLane()],
     discount: 0, rivalDiscount: 0, silenced: false, coinPenalty: 0, banked: 0,
-    peeked: null, intent: null, log: [], lastNight: null,
+    peeked: null, intent: null, event: null, suitsPlayedTonight: [],
+    log: [], lastNight: null,
     stats: { lanesWon: 0, biggestCombo: 0, damageDealt: 0, trailed: false },
     badges: [], result: null,
   };
   dealOpeningHand(state);
+  state.event = chooseMarketEvent(1, rng);
   state.intent = chooseRivalIntent(state);
-  log(state, `Night 1 of ${mode.nights}. ${rival.name} intends: ${state.intent.label}`);
+  log(state, `Night 1 of ${mode.nights}. ${state.event.name}. ${rival.name} intends: ${state.intent.label}`);
   return state;
 }
 
@@ -74,8 +77,8 @@ function earn(state, id) { if (!state.badges.includes(id)) state.badges.push(id)
 export function laneTotals(state, laneIndex) {
   const lane = state.lanes[laneIndex];
   return {
-    player: scoreLane(lane.player, lane.pMods),
-    rival: scoreLane(lane.rival, lane.rMods),
+    player: scoreLane(lane.player, lane.pMods, state.event),
+    rival: scoreLane(lane.rival, lane.rMods, state.event),
   };
 }
 
@@ -101,6 +104,10 @@ export function playCard(state, side, handIndex, laneIndex) {
   if (side === 'player') { state.playerCoins -= cost; state.discount = 0; }
   else { state.rivalCoins -= cost; state.rivalDiscount = 0; }
   log(state, `${side === 'player' ? 'You play' : state.rival.name + ' plays'} ${card.name} (${card.power}) → ${LANES[laneIndex].name}`);
+  if (side === 'player' && !state.suitsPlayedTonight.includes(card.suit)) {
+    state.suitsPlayedTonight.push(card.suit);
+    if (state.suitsPlayedTonight.length === 4) earn(state, 'all-suits');
+  }
   applyEffect(state, side, card, laneIndex);
   return { ok: true, card };
 }
@@ -185,7 +192,9 @@ export function scoreNight(state) {
     const lane = state.lanes[row.lane];
     if (row.winner === 'player') {
       playerWonLanes++;
-      state.playerStars += lane.pMods.festival ? 2 : 1;
+      state.playerStars += (lane.pMods.festival ? 2 : 1)
+        + (state.event && state.event.bonusStar ? 1 : 0);
+      if (state.event && state.event.bonusStar) earn(state, 'festival');
       const dmg = Math.min(6, row.margin);
       state.rivalLife -= dmg; state.stats.damageDealt += dmg;
       earn(state, 'first-star');
@@ -198,13 +207,15 @@ export function scoreNight(state) {
         if (c.name === 'cost run') earn(state, 'cost-run');
       }
     } else if (row.winner === 'rival') {
-      state.rivalStars += lane.rMods.festival ? 2 : 1;
+      state.rivalStars += (lane.rMods.festival ? 2 : 1)
+        + (state.event && state.event.bonusStar ? 1 : 0);
       state.playerLife -= Math.min(6, row.margin);
     }
     log(state, `${LANES[row.lane].name}: you ${row.player.total} — ${row.rival.total} ${state.rival.name}` +
       (row.winner === 'tie' ? ' (tie)' : ` (${row.winner === 'player' ? 'your' : 'rival'} star)`));
   }
   if (playerWonLanes === 3) earn(state, 'sweep');
+  if (playerWonLanes > 0 && state.playerCoins >= 3) earn(state, 'thrifty');
   state.stats.lanesWon += playerWonLanes;
   if (state.playerStars < state.rivalStars) state.stats.trailed = true;
   state.lastNight = { night: state.night, rows };
@@ -217,12 +228,15 @@ export function scoreNight(state) {
     state.night++;
     drawCards(state, 'player', 2);
     drawCards(state, 'rival', 2);
-    state.playerCoins = Math.max(0, playerCoinsForNight(state.night) - state.coinPenalty);
-    state.rivalCoins = coinsForNight(state.night) + state.mode.rivalCoinBonus + state.banked;
+    state.event = chooseMarketEvent(state.night, state.rng);
+    state.suitsPlayedTonight = [];
+    const rush = state.event.coins || 0;
+    state.playerCoins = Math.max(0, playerCoinsForNight(state.night) - state.coinPenalty) + rush;
+    state.rivalCoins = coinsForNight(state.night) + state.mode.rivalCoinBonus + state.banked + rush;
     state.coinPenalty = 0; state.banked = 0;
     state.phase = 'player';
     state.intent = chooseRivalIntent(state);
-    log(state, `Night ${state.night} of ${state.mode.nights}. Intent: ${state.intent.label}`);
+    log(state, `Night ${state.night} of ${state.mode.nights}. ${state.event.name}: ${state.event.blurb} Intent: ${state.intent.label}`);
   }
   return rows;
 }
@@ -238,6 +252,7 @@ export function finishDuel(state) {
   else winner = state.playerLife >= state.rivalLife ? 'player' : 'rival';
   state.result = { winner, playerStars: state.playerStars, rivalStars: state.rivalStars };
   if (winner === 'player') {
+    if (state.playerLife >= 15) earn(state, 'untouched');
     if (state.stats.trailed) earn(state, 'comeback');
     if (state.mode.id === 'boss') earn(state, 'boss');
     if (state.mode.id === 'puzzle') earn(state, 'puzzle');

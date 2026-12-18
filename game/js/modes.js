@@ -1,4 +1,4 @@
-// Three modes and three rival stall-keepers, each rival with a readable style.
+// Three modes and five rival stall-keepers, each rival with a readable style.
 // The rival's intent is announced every night and honestly carried out (rival-ai.js),
 // so the player can block the target lane, outbid it narrowly, or silence it.
 
@@ -32,6 +32,14 @@ export const RIVALS = [
   {
     id: 'nara', name: 'Nara Panggung', title: 'Stage Trickster', colour: '#ffb02e', icon: '★',
     style: 'trick', blurb: 'Saves coins, then strikes late. Watch her hand.',
+  },
+  {
+    id: 'dedi', name: 'Dedi Gerbang', title: 'Gate Guard', colour: '#ffd94d', icon: '⬢',
+    style: 'guard', blurb: 'Defends the lane you are winning. Feint him.',
+  },
+  {
+    id: 'laras', name: 'Laras Koin', title: 'Coin Banker', colour: '#ffe27a', icon: '◎',
+    style: 'banker', blurb: 'Banks coins, then buys the whole row.',
   },
 ];
 

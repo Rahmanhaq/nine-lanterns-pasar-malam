@@ -64,14 +64,14 @@ function renderTitle() {
   const fan = ['lantern-9', 'spice-9', 'kite-9', 'coin-8', 'lantern-7'].map((id, i) => cardHtml(cardById(id), { i })).join('');
   app.innerHTML = `<div class="screen">
     <div><div class="game-title">🏮 NINE LANTERNS</div><div class="subtitle">PASAR MALAM DUEL</div></div>
-    <p class="tagline">36 cards · 4 suits · 3 lanes · 12 effects — outbid the rival stall-keeper,
-      chase combos, and read their announced intent before they strike.</p>
+    <p class="tagline">48 cards · 4 suits · 3 lanes · 12 effects · 5 rivals · nightly market events —
+      outbid the rival stall-keeper, chase combos, read their intent before they strike.</p>
     <div class="fan">${fan}</div>
     <div class="pick-row">${MODES.map((m) => `
       <button class="pick ${chosenMode === m.id ? 'chosen' : ''}" data-action="mode" data-id="${m.id}">
         <span class="meta">${m.icon} ${m.nights} NIGHTS</span><br><b>${m.name}</b><p>${m.blurb}</p></button>`).join('')}
     </div>
-    <div class="pick-row">${RIVALS.map((r) => `
+    <div class="pick-row rivals-row">${RIVALS.map((r) => `
       <button class="pick ${chosenRival === r.id ? 'chosen' : ''}" data-action="rival" data-id="${r.id}">
         <span class="meta" style="color:${r.colour}">${r.icon} ${r.title.toUpperCase()}</span><br>
         <b>${r.name}</b><p>${r.blurb}</p></button>`).join('')}
@@ -130,6 +130,7 @@ function renderPlay() {
       <div class="rival-id"><div class="name">${s.rival.icon} ${esc(s.rival.name)}</div>
         <div class="title">${s.rival.title.toUpperCase()} · ★ ${s.rivalStars} · ♥ ${s.rivalLife}</div></div>
       <div class="intent">${esc(s.intent.label)}<small>RIVAL INTENT — COUNTER IT!</small></div>
+      <div class="event-banner">${s.event.icon} ${esc(s.event.name.toUpperCase())}<small>${esc(s.event.blurb)}</small></div>
       <div class="rival-hand"><span class="lbl">RIVAL HAND<br>${s.rivalHand.length} CARDS</span>${rivalHand}</div>
     </div>
     <div class="lanes">${lanes}</div>

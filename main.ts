@@ -1,8 +1,9 @@
 // NINE LANTERNS — Pasar Malam Duel, entrypoint for make.fun best-card-game-20261218-0000.
 // The duel itself lives in game/ as plain static files (index.html plus ES modules, no library,
 // no network): two stall-keepers contest three night-market lanes — PASAR, PELABUHAN, PANGGUNG —
-// over six nights with 36 unique cards in four suits (Lantern, Spice, Kite, Coin), readable rival
-// intent, three modes, three rival AIs and twelve badges. This program hands that folder in: it
+// over six nights with 48 unique cards in four suits (Lantern, Spice, Kite, Coin), readable rival
+// intent, nightly market events, three modes, five rival AIs and sixteen badges. This program
+// hands that folder in: it
 // copies game/ and screenshots/ beside this file into the output directory and writes dossier.json,
 // the summary the judge reads, through the vendored make.fun library.
 //
@@ -22,9 +23,9 @@ const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
 // Identity of this entry, printed once the dossier is written so a local run says what it packed.
 const GAME_TITLE = 'NINE LANTERNS — Pasar Malam Duel';
-const GAME_VERSION = 'v1';
+const GAME_VERSION = 'v2';
 const GAME_LANES = ['PASAR', 'PELABUHAN', 'PANGGUNG'] as const;
-const GAME_CARD_COUNT = 36;
+const GAME_CARD_COUNT = 48;
 
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });

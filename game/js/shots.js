@@ -3,6 +3,7 @@
 
 import { cardById } from './cards.js';
 import { createGame, playCard, scoreNight, endPlayerTurn } from './engine.js';
+import { eventById } from './events.js';
 
 function forceHand(state, side, ids) {
   const hand = ids.map(cardById);
@@ -19,6 +20,7 @@ function forcePlay(state, side, id, lane) {
 export function stageCover() {
   const s = createGame({ modeId: 'duel', rivalId: 'sari', seed: 18 });
   s.night = 3; s.playerLife = 17; s.rivalLife = 14; s.playerStars = 4; s.rivalStars = 3;
+  s.event = eventById('festival'); // Festival Night: every lane +1 bonus star
   s.playerCoins = 6; s.rivalCoins = 5;
   s.intent = { kind: 'combo', lane: 2, label: '≋ Hunts a combo in PANGGUNG' };
   forcePlay(s, 'rival', 'spice-5', 0); forcePlay(s, 'rival', 'coin-4', 0);
@@ -28,7 +30,7 @@ export function stageCover() {
   forcePlay(s, 'rival', 'spice-8', 2);
   forcePlay(s, 'player', 'lantern-8', 2);
   s.playerCoins = 6; s.rivalCoins = 4; s.peeked = 'spice-9'; s.playerLife = 17; s.rivalLife = 14;
-  forceHand(s, 'player', ['lantern-9', 'spice-6', 'kite-9', 'coin-7', 'lantern-5']);
+  forceHand(s, 'player', ['lantern-9', 'spice-6', 'kite-9', 'coin-7', 'lantern-12']);
   forceHand(s, 'rival', ['spice-9', 'coin-8', 'kite-7', 'lantern-7']);
   s.log = ['Night 3 — Sari hunts a spice combo on the Festival Stage. Block her!'];
   return s;

@@ -7,11 +7,11 @@ import { BADGES } from '../game/js/badges.js';
 import { createGame, playCard, endPlayerTurn, laneTotals } from '../game/js/engine.js';
 
 // Honest depth numbers claimed in the title/README.
-assert.equal(CARD_POOL.length, 36, '36 unique cards');
-assert.equal(new Set(CARD_POOL.map((c) => c.id)).size, 36);
+assert.equal(CARD_POOL.length, 48, '48 unique cards');
+assert.equal(new Set(CARD_POOL.map((c) => c.id)).size, 48);
 assert.equal(new Set(CARD_POOL.map((c) => c.suit)).size, 4, '4 suits');
 assert.equal(Object.keys(EFFECTS).length, 12, '12 effect kinds');
-assert.equal(MODES.length, 3); assert.equal(RIVALS.length, 3); assert.equal(BADGES.length, 12);
+assert.equal(MODES.length, 3); assert.equal(RIVALS.length, 5); assert.equal(BADGES.length, 16);
 
 // Combos: pair, trio, cost run, rainbow, echo doubling.
 const c = (suit, cost, power = 2) => ({ suit, cost, power, name: 'x', effect: 'draw' });
@@ -85,5 +85,24 @@ console.log(`playthroughs: ${duels} duels, ${wins} wins, ${losses} losses`);
   const pricey = s.playerHand.findIndex((card) => card.cost > 0);
   if (pricey >= 0) assert.equal(playCard(s, 'player', pricey, 0).ok, false);
   assert.ok(s.playerCoins >= 0);
+}
+// Market events: suit bonus lands in lane totals, festival pays bonus stars.
+{
+  const { MARKET_EVENTS, eventById } = await import('../game/js/events.js');
+  assert.equal(MARKET_EVENTS.length, 7, 'calm + 6 market events');
+  const kite = { suit: 'kite', cost: 2, power: 4, name: 'x', effect: 'draw' };
+  assert.equal(scoreLane([kite], {}, eventById('kitewind')).total, 6, 'kite +2 on Kite Wind');
+  assert.equal(scoreLane([kite], {}, eventById('calm')).total, 4, 'no bonus on Calm Night');
+  let festivalSeen = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const s = createGame({ seed });
+    assert.equal(s.event.id, 'calm', 'night 1 always calm');
+    while (s.phase !== 'over') {
+      if (s.event.bonusStar) festivalSeen++;
+      greedyTurn(s); endPlayerTurn(s);
+    }
+  }
+  assert.ok(festivalSeen > 0, `festival nights occur (${festivalSeen})`);
+  console.log(`market events: 7 events, suit bonus verified, ${festivalSeen} festival nights in 40 duels`);
 }
 console.log('ALL TESTS PASS');

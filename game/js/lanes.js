@@ -39,11 +39,15 @@ export function detectCombos(cards, echo = false) {
  * Score one side of a lane: raw power + combo bonuses + lane modifiers
  * (shield / weaken / rally are tracked on the lane state by engine.js).
  */
-export function scoreLane(cards, mods = {}) {
+export function scoreLane(cards, mods = {}, event = null) {
   const combos = detectCombos(cards, !!mods.echo);
   const base = cards.reduce((s, c) => s + c.power, 0);
   const comboBonus = combos.reduce((s, c) => s + c.bonus, 0);
   const rallyBonus = mods.rally ? Math.max(0, cards.length - 1) * mods.rally : 0;
-  const total = base + comboBonus + rallyBonus + (mods.shield || 0) - (mods.weaken || 0);
-  return { base, combos, comboBonus, rallyBonus, total: Math.max(0, total) };
+  // Tonight's market event: +2 power to every card of the favoured suit.
+  const eventBonus = event && event.suit
+    ? cards.filter((c) => c.suit === event.suit).length * 2 : 0;
+  const total = base + comboBonus + rallyBonus + eventBonus
+    + (mods.shield || 0) - (mods.weaken || 0);
+  return { base, combos, comboBonus, rallyBonus, eventBonus, total: Math.max(0, total) };
 }
